@@ -6,8 +6,9 @@
  * acts on the live engine; OPERATOR_TOKEN in this process's environment is
  * forwarded as the bearer token on write tools.
  *
- *   npm run mcp
- *   npx hood-oracle-mcp
+ *   npm run --silent mcp            (from a checkout; --silent keeps the npm
+ *                                    banner off the JSON-RPC stream on stdout)
+ *   node dist/src/mcp/stdio.js      (after npm run build)
  */
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { existsSync } from 'node:fs'

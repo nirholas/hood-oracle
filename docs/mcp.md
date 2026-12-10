@@ -7,7 +7,7 @@ validation and the same operator gate as the HTTP API. Two transports:
 
 | Transport | Where it runs | How it reaches the engine | Auth |
 |---|---|---|---|
-| **stdio** (`npx hood-oracle-mcp`, `npm run mcp`) | a local process the MCP client launches | over HTTP to a running engine (`HOOD_ORACLE_URL`, default `http://localhost:8080`) | `OPERATOR_TOKEN` in the process env is forwarded on write tools |
+| **stdio** (`npm run --silent mcp` from a clone) | a local process the MCP client launches | over HTTP to a running engine (`HOOD_ORACLE_URL`, default `http://localhost:8080`) | `OPERATOR_TOKEN` in the process env is forwarded on write tools |
 | **Streamable HTTP** (`POST/GET/DELETE /mcp`) | inside the engine process | in-process, the same handler functions the routes call | `Authorization: Bearer <OPERATOR_TOKEN>` on the HTTP request unlocks write tools |
 
 Reads are free on both. A write tool without the token answers an
@@ -27,11 +27,13 @@ live trading loop, and only the engine process holds it.
 claude mcp add hood-oracle \
   -e HOOD_ORACLE_URL=http://localhost:8080 \
   -e OPERATOR_TOKEN=<your operator token> \
-  -- npx -y hood-oracle-mcp
+  -- npm run --silent --prefix /path/to/hood-oracle mcp
 ```
 
-From a checkout of this repo, `-- npm run --prefix /path/to/hood-oracle mcp`
-works the same way. Leave `OPERATOR_TOKEN` out for a read-only connection.
+The package is not published to npm, so the command runs from a checkout of
+this repo. `--silent` matters: without it `npm run` prints a script banner on
+stdout and corrupts the JSON-RPC stream. Leave `OPERATOR_TOKEN` out for a
+read-only connection.
 
 ### Claude Desktop
 
@@ -41,8 +43,8 @@ works the same way. Leave `OPERATOR_TOKEN` out for a read-only connection.
 {
   "mcpServers": {
     "hood-oracle": {
-      "command": "npx",
-      "args": ["-y", "hood-oracle-mcp"],
+      "command": "npm",
+      "args": ["run", "--silent", "--prefix", "/path/to/hood-oracle", "mcp"],
       "env": {
         "HOOD_ORACLE_URL": "https://hood-oracle-xxxxx-uc.a.run.app",
         "OPERATOR_TOKEN": "<your operator token>"

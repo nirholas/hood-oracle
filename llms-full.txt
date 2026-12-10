@@ -4,11 +4,13 @@
 
 # hood-oracle
 
-An autonomous launch trader for **Robinhood Chain** (chain id 4663, an Arbitrum
-Orbit L2). It holds the chain's sequencer feed open, watches every token that
-launches on **NOXA** and **The Odyssey**, scores each one in its first ninety
-seconds with a conviction oracle that re-fits itself from realized outcomes, and
-executes through hard guardrails on behalf of the strategies ("arms") an
+hood-oracle is an autonomous launch trader for **Robinhood Chain** (chain id
+4663, an Arbitrum Orbit L2) that scores every new token and trades it under
+hard guardrails. It holds the chain's sequencer feed open, watches every token
+that launches on **NOXA** and **The Odyssey** (and the other launch factories
+registered in [`src/chain/launchpads.ts`](src/chain/launchpads.ts)), scores each
+one in its first ninety seconds with a conviction oracle that re-fits itself
+from realized outcomes, and executes on behalf of the strategies ("arms") an
 operator has armed. One Node 24 process: the trading loop, the HTTP control
 plane and the live dashboard run in the same container, so an arm change is
 visible to the engine on the next tick.
@@ -33,6 +35,29 @@ and the CLI, so they can never disagree about what "the model" means.
 > anything without a stop loss. Start in simulate mode. Use a wallet you can
 > afford to lose. You are responsible for every transaction this software signs
 > on your behalf.
+
+## What it does with funds and keys
+
+- **Simulate is the default and the dry run.** Every arm starts disabled in
+  `simulate` mode, which scores, journals and tracks positions but signs and
+  sends nothing. There is no separate dry-run flag.
+- **Live mode** needs `TRADER_PRIVATE_KEY` (the engine wallet, funded with ETH)
+  on the server and an explicit per-arm `mode: "live"` write. The API refuses
+  to arm anything without a stop loss, a per-trade size and a budget that
+  covers one trade.
+- **What the engine wallet signs:** buys into a launch (a Uniswap v3 swap or an
+  Odyssey bonding-curve buy), sells and exits of its own positions, and the
+  token approval the exit venue needs. It never spends below `MIN_WALLET_ETH`
+  plus gas headroom, and a daily budget and a daily loss breaker cap the rest.
+- **Non-custodial mode** keeps your ETH in a `HoodArmAccount` contract you own.
+  The engine is only its operator and cannot withdraw. See
+  [Non-custodial accounts](#non-custodial-accounts).
+- **Credentials** are read from the environment: `DATABASE_URL` (Postgres),
+  `OPERATOR_TOKEN` (every write route), `TRADER_PRIVATE_KEY` (live mode only),
+  and optionally `RPC_URLS`, `LLM_API_KEY` (the LLM decision mode) and
+  `TELEGRAM_BOT_TOKEN`. No Robinhood account or API key is involved.
+- **Kill switches:** SIGINT/SIGTERM, a `KILL` file, `GLOBAL_KILL=1` or
+  `POST /api/kill` halt all new buys; each arm also has its own.
 
 ## Quickstart
 
@@ -260,9 +285,10 @@ costing gas to learn. [docs/multi-tenant.md](docs/multi-tenant.md).
 
 ## Agents: MCP, SDK, x402
 
-**MCP.** `npx hood-oracle-mcp` (or `npm run mcp`) is an MCP server over
-stdio for Claude Code, Claude Desktop and any MCP client; the engine also
-serves the same tools over Streamable HTTP at `/mcp`. Tools: `engine_status`,
+**MCP.** `npm run --silent mcp` from a clone is an MCP server over
+stdio for Claude Code, Claude Desktop and any MCP client (the package is not
+published to npm); the engine also serves the same tools over Streamable HTTP
+at `/mcp`. Tools: `engine_status`,
 `oracle_feed`, `oracle_score`, `oracle_model`, `arms_list`, `arm_get`,
 `arm_create`, `arm_update`, `arm_enable`, `arm_disable`, `arm_kill`,
 `kill_switch`, `positions_list`, `position_close`, `trades_list`,
@@ -272,7 +298,8 @@ every tool's arguments: [docs/mcp.md](docs/mcp.md).
 
 **SDK.** [`@hood-oracle/sdk`](packages/sdk) is a typed client for every
 route with an async iterator over the SSE stream, `waitForScore`, and an
-x402 helper. [docs/sdk.md](docs/sdk.md).
+x402 helper. It is built from this repo and not yet published to npm.
+[docs/sdk.md](docs/sdk.md).
 
 **x402.** `GET /api/x402/score/:token` sells one verdict for USDG on
 Robinhood Chain over the hood402 rail; set `X402_PAY_TO` to enable it.
@@ -335,7 +362,7 @@ instead of a Geyser stream, and fit thresholds sized for a young chain.
 | `npm run dev:web` | Dashboard dev server against the running API. |
 | `npm run build` | Vite build, `tsc`, then the SDK; what the Dockerfile runs. |
 | `npm run build:sdk` / `sync:sdk-contract` | Build `@hood-oracle/sdk`; refresh its copy of the API contract types. |
-| `npm run mcp` | The MCP server over stdio against a running engine (`HOOD_ORACLE_URL`, `OPERATOR_TOKEN`). |
+| `npm run --silent mcp` | The MCP server over stdio against a running engine (`HOOD_ORACLE_URL`, `OPERATOR_TOKEN`). `--silent` keeps the npm banner off the JSON-RPC stream. |
 | `npm start` | `node dist/src/index.js`. |
 | `npm test` | Every vitest suite. |
 | `npm run typecheck` | `tsc --noEmit`. |
@@ -344,10 +371,66 @@ instead of a Geyser stream, and fit thresholds sized for a young chain.
 | `npm run oracle:fit` | Fit a candidate from the labeled rows and print the promotion verdict. |
 | `npm run check:rules` | House rules: no dash characters, no to-do markers, no stubs, no sample arrays. |
 
+## FAQ
+
+### What is hood-oracle?
+
+An autonomous trader for tokens launched on Robinhood Chain. It scores each
+launch with a conviction oracle, then buys and exits through guardrails on
+behalf of the strategies an operator armed. It runs as one Node 24 process with
+a Hono API, an SSE stream and a Vite dashboard.
+
+### Does it trade real money by default?
+
+No. Every arm is created disabled and in `simulate` mode, which touches no
+funds. Live trading needs `TRADER_PRIVATE_KEY` on the server and an explicit
+per-arm `mode: "live"` write. See [What it does with funds and
+keys](#what-it-does-with-funds-and-keys).
+
+### How does the conviction oracle score a launch?
+
+Each launch gets a 90-second snapshot of 26 EVM-native features across
+structure, momentum, pedigree and narrative. Three logistic heads turn them
+into a 0 to 100 score with tiers (watch 34, lean 56, strong 72, prime 86). The
+model re-fits every 6 hours from outcomes that resolve 24 hours after launch,
+and a promotion gate keeps a worse candidate from replacing the live model. See
+[How the oracle learns](#how-the-oracle-learns).
+
+### Which launchpads and chains does it support?
+
+Robinhood Chain only (mainnet 4663 or testnet via `HOOD_NETWORK`). It watches
+NOXA, The Odyssey and the other factories registered in
+`src/chain/launchpads.ts`, and trades through Uniswap v3 pools and Odyssey
+bonding curves.
+
+### Can I trade without giving the engine my private key?
+
+Yes. Sign in with a wallet (EIP-4361), deploy a `HoodArmAccount` from your own
+wallet, fund it and point an arm at it. The contract lets the engine call `buy`
+and `sell` inside the limits you wrote on chain and nothing else. See
+[Non-custodial accounts](#non-custodial-accounts).
+
+### How do I connect Claude or another AI agent?
+
+Start the engine, then register the stdio MCP server from a clone
+(`npm run --silent --prefix /path/to/hood-oracle mcp`) or point an MCP client
+at `POST /mcp` on the engine. There are 16 tools: 9 read-only and 7 writes that
+need the operator token. See [docs/mcp.md](docs/mcp.md). The package is not
+published to npm.
+
+### How do I stop it?
+
+Trip the global kill switch with `POST /api/kill`, a `KILL` file,
+`GLOBAL_KILL=1` or SIGINT/SIGTERM, or kill a single arm with
+`POST /api/arms/:id/kill`. Kills stop new buys, and exits keep managing open
+positions. See [docs/guardrails.md](docs/guardrails.md).
+
+### Can an agent pay for a single score?
+
+Yes. `GET /api/x402/score/:token` sells one verdict for USDG on Robinhood Chain
+over the hood402 rail once `X402_PAY_TO` is set. `GET /api/x402/pricing` is
+free. See [docs/x402.md](docs/x402.md).
+
 ## License
 
 Apache-2.0. Copyright 2026 nirholas.
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=nirholas/hood-oracle&type=Date)](https://www.star-history.com/#nirholas/hood-oracle&Date)

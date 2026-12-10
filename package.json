@@ -1,7 +1,7 @@
 {
   "name": "hood-oracle",
   "version": "0.1.0",
-  "description": "Autonomous Robinhood Chain (4663) launch trader: a learning conviction oracle scores every NOXA and Odyssey launch, arm-and-guardrail controls, sequencer-feed execution, and a live dashboard.",
+  "description": "Autonomous Robinhood Chain (4663) launch trader: a learning conviction oracle scores every NOXA and Odyssey launch, and guarded arms trade it in simulate or live mode, with an MCP server, a typed SDK, x402 pay-per-score and a live dashboard.",
   "private": true,
   "workspaces": [
     "packages/*"
@@ -9,10 +9,31 @@
   "type": "module",
   "license": "Apache-2.0",
   "author": "nirholas (https://x.com/nichxbt)",
+  "homepage": "https://github.com/nirholas/hood-oracle#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/nirholas/hood-oracle.git"
   },
+  "bugs": {
+    "url": "https://github.com/nirholas/hood-oracle/issues"
+  },
+  "keywords": [
+    "robinhood-chain",
+    "trading-bot",
+    "launch-trader",
+    "conviction-oracle",
+    "mcp",
+    "mcp-server",
+    "x402",
+    "noxa",
+    "the-odyssey",
+    "uniswap",
+    "arbitrum-orbit",
+    "typescript",
+    "hono",
+    "viem",
+    "postgres"
+  ],
   "bin": {
     "hood-oracle-mcp": "dist/src/mcp/stdio.js"
   },

@@ -11,8 +11,12 @@ so a renamed field on the server fails your typecheck instead of rendering
 
 ## Install
 
+Not yet published to npm. Build it from a clone of the repo:
+
 ```bash
-npm install @hood-oracle/sdk
+git clone https://github.com/nirholas/hood-oracle && cd hood-oracle
+npm install && npm run build:sdk
+cd /path/to/your/project && npm install /path/to/hood-oracle/packages/sdk
 # only if you will pay for scores over x402:
 npm install hood402 viem
 ```

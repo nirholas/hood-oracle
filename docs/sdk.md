@@ -13,8 +13,12 @@ never drifts from the server it was cut from.
 
 ## Install
 
+The SDK is built from this repo and is not yet published to npm. From a clone:
+
 ```bash
-npm install @hood-oracle/sdk
+git clone https://github.com/nirholas/hood-oracle && cd hood-oracle
+npm install && npm run build:sdk
+cd /path/to/your/project && npm install /path/to/hood-oracle/packages/sdk
 npm install hood402 viem   # only for x402 payments
 ```
 

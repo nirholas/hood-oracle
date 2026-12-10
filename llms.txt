@@ -7,6 +7,7 @@ hood-oracle is an open-source repository by nirholas, part of the three.ws ecosy
 ## Docs
 
 - [README](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md): install, usage and reference
+- [What it does with funds and keys](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#what-it-does-with-funds-and-keys)
 - [Quickstart](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#quickstart)
 - [Architecture](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#architecture)
 - [Arms: the knobs](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#arms-the-knobs)
@@ -15,6 +16,8 @@ hood-oracle is an open-source repository by nirholas, part of the three.ws ecosy
 - [API](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#api)
 - [Non-custodial accounts](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#non-custodial-accounts)
 - [Agents: MCP, SDK, x402](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#agents-mcp-sdk-x402)
+- [FAQ](https://github.com/nirholas/hood-oracle/blob/HEAD/README.md#faq)
+- [MCP tools and setup](https://github.com/nirholas/hood-oracle/blob/HEAD/docs/mcp.md)
 - [AGENTS.md](https://github.com/nirholas/hood-oracle/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/hood-oracle/blob/HEAD/llms-full.txt): the README inlined
 
