@@ -34,7 +34,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": "^22.20.0 || >=24.5.0"
   },
   "scripts": {
     "prebuild": "node ../../scripts/sync-sdk-contract.mjs",
