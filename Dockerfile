@@ -8,7 +8,7 @@
 # runtime stage carries only production dependencies, the compiled output, the
 # SQL migrations, and runs as the unprivileged `node` user.
 
-FROM node:25-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages/sdk/package.json ./packages/sdk/
@@ -21,7 +21,7 @@ COPY docs ./docs
 COPY packages ./packages
 RUN npm run build
 
-FROM node:25-alpine AS runtime
+FROM node:26-alpine AS runtime
 ENV NODE_ENV=production
 ENV PORT=8080
 ENV WEB_DIST=/app/web/dist
